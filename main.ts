@@ -40,17 +40,16 @@ export function writeEntry(entry: string): string {
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, "entry.txt");
   writeFileSync(outPath, entry, "utf8");
-  const roundTrip = readFileSync(outPath, "utf8");
-  if (roundTrip !== entry) {
+  // Read back once as raw bytes: the string check proves the content
+  // matches, the length check proves no trailing newline or extra bytes.
+  const written = readFileSync(outPath);
+  if (written.toString("utf8") !== entry) {
     throw new Error("round-trip check failed: entry.txt does not match ENTRY");
   }
-  // Byte-length check: the file must be exactly the entry's UTF-8 bytes,
-  // with no trailing newline or extra bytes added by the writer.
   const expectedBytes = Buffer.byteLength(entry, "utf8");
-  const actualBytes = readFileSync(outPath).length;
-  if (actualBytes !== expectedBytes) {
+  if (written.length !== expectedBytes) {
     throw new Error(
-      `byte-length check failed: expected ${expectedBytes} bytes, got ${actualBytes}`,
+      `byte-length check failed: expected ${expectedBytes} bytes, got ${written.length}`,
     );
   }
   return outPath;
